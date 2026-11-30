@@ -1,6 +1,7 @@
 # bench/hook.aiw -- the hooks of the executable of the measurements,
 # build/aildb-times, in the place of src/hook.aiw: build is as the
-# shipped executable has it, and search notes the time at each of its
+# shipped executable has it, the time a run of index begins at is the
+# time of the system, and search notes the time at each of its
 # four moments and says them on stderr when its results are written.
 #
 # A line is "@ ", a name and the time of the clock that only goes forward
@@ -30,6 +31,14 @@ end
 
 fn hooksync hookfd hookn
 	sys hookfsync hookfd as hookr
+	ret hookr
+end
+
+# the time of day of the system, in nanoseconds since 1970, or its
+# error, at which a run of index begins: as the shipped executable has
+# it (aildb:src/hook.aiw, since aildb 0.2.0)
+fn hooktime
+	rt time as hookr
 	ret hookr
 end
 
