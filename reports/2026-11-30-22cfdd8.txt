@@ -1,0 +1,1672 @@
+# The measurements of aildb, 2026-11-30
+aildb-bench: 22cfdd8
+aildb: 986121a34c6734e1e2f0e0749cfffc480bc9db9d (version 0.2.1), the revision of Ailfile.lock
+AIL: ail 0.2.6, revision 396a06d, the command that built the programs
+LanceDB: lancedb 0.41.0, pyarrow 26.0.1, Python 3.12.13
+machine: 12th Gen Intel(R) Core(TM) i7-12700H, 20 processors, 63016 MiB, Linux 7.0.0-44-generic
+files: ext4 on /dev/nvme1n1p3
+
+## 10000 records of 768 dimensions
+{"records":10000,"dimension":768,"model":"random","source_revision":null}
+10000 rows of 768 dimensions, lancedb 0.41.0
+the snapshot: 30990336 bytes
+the table of LanceDB: 30771691 bytes in 4 files
+aildb and LanceDB: 10 and 10 results, the same records in the same order; largest difference of a score: 5.2e-07
+the three ways of bench-scan: the same results
+
+### aildb, warm
+$ build/bench-run 101 2 - build/aildb search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin
+command: build/aildb search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              4.035       4.265
+cpu               4.007       4.236
+kibibytes         median      largest
+peak resident     30484       30484
+
+### aildb with the times of its parts, warm
+$ build/bench-run 101 2 - build/aildb-times search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin
+command: build/aildb-times search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              4.402       4.641
+  to entry        0.103       0.125
+  to opened       0.238       0.260
+  to searched     3.930       4.150
+  to printed      0.014       0.015
+  to the end      0.109       0.127
+cpu               4.373       4.608
+kibibytes         median      largest
+peak resident     30488       30488
+VmHWM             30592       30596
+RssAnon           48          52
+RssFile           30544       30544
+
+### aildb, cold
+$ build/bench-run 31 2 build/bench/s10000.idx build/aildb search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin
+command: build/aildb search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin
+rounds: 31, processor: 2, file cache: before each round the 30990336 bytes of 1 files at build/bench/s10000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              17.635      17.805
+cpu               6.673       7.050
+kibibytes         median      largest
+peak resident     30540       30540
+
+### aildb with the times of its parts, cold
+$ build/bench-run 31 2 build/bench/s10000.idx build/aildb-times search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin
+command: build/aildb-times search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin
+rounds: 31, processor: 2, file cache: before each round the 30990336 bytes of 1 files at build/bench/s10000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              17.636      17.800
+  to entry        0.148       0.186
+  to opened       0.735       0.763
+  to searched     16.589      16.766
+  to printed      0.017       0.021
+  to the end      0.141       0.177
+cpu               6.620       7.361
+kibibytes         median      largest
+peak resident     30544       30544
+VmHWM             30592       30596
+RssAnon           48          52
+RssFile           30544       30544
+
+### LanceDB on one processor, warm
+$ build/bench-run 31 2 - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+rounds: 31, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              630.240     646.185
+  to entry        8.067       8.578
+  to imported     520.666     532.551
+  to opened       1.562       1.747
+  to searched     29.055      32.780
+  to printed      0.117       0.136
+  to the end      70.115      81.542
+cpu               628.938     644.862
+kibibytes         median      largest
+peak resident     207704      207840
+VmHWM             207704      207840
+RssAnon           76456       76532
+RssFile           97200       97332
+
+### LanceDB on one processor, cold
+$ build/bench-run 15 2 build/bench/l10000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+rounds: 15, processor: 2, file cache: before each round the 30771691 bytes of 4 files at build/bench/l10000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              652.324     661.910
+  to entry        8.212       8.652
+  to imported     519.301     525.515
+  to opened       12.814      13.153
+  to searched     41.241      46.972
+  to printed      0.116       0.144
+  to the end      68.696      76.630
+cpu               633.341     644.307
+kibibytes         median      largest
+peak resident     207788      207948
+VmHWM             207788      207948
+RssAnon           76492       76604
+RssFile           97256       97324
+
+### LanceDB on every processor, warm
+$ build/bench-run 31 - - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+rounds: 31, processor: -, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              667.941     681.673
+  to entry        12.693      13.429
+  to imported     546.245     561.163
+  to opened       4.273       5.651
+  to searched     32.311      35.492
+  to printed      0.116       0.121
+  to the end      71.633      78.935
+cpu               2594.831    2605.255
+kibibytes         median      largest
+peak resident     224640      225052
+VmHWM             224640      225052
+RssAnon           101496      101580
+RssFile           97084       97172
+
+### LanceDB on every processor, cold
+$ build/bench-run 15 - build/bench/l10000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+rounds: 15, processor: -, file cache: before each round the 30771691 bytes of 4 files at build/bench/l10000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              693.133     717.720
+  to entry        12.440      13.296
+  to imported     547.844     572.221
+  to opened       15.562      17.648
+  to searched     48.019      51.494
+  to printed      0.116       0.182
+  to the end      70.684      75.786
+cpu               2590.164    2608.293
+kibibytes         median      largest
+peak resident     224572      225076
+VmHWM             224572      225076
+RssAnon           101476      101688
+RssFile           97100       97176
+
+### bench-scan m, warm
+$ build/bench-run 101 2 - build/bench-scan build/bench/s10000.idx build/bench/q10000.bin m
+command: build/bench-scan build/bench/s10000.idx build/bench/q10000.bin m
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              3.859       4.005
+  to entry        0.097       0.112
+  to opened       0.015       0.016
+  to searched     3.629       3.759
+  to printed      0.002       0.003
+  to the end      0.112       0.142
+cpu               3.829       3.976
+kibibytes         median      largest
+peak resident     30060       30060
+VmHWM             30144       30148
+RssAnon           28          32
+RssFile           30116       30116
+
+### bench-scan m, cold
+$ build/bench-run 31 2 build/bench/s10000.idx build/bench-scan build/bench/s10000.idx build/bench/q10000.bin m
+command: build/bench-scan build/bench/s10000.idx build/bench/q10000.bin m
+rounds: 31, processor: 2, file cache: before each round the 30990336 bytes of 1 files at build/bench/s10000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              19.879      20.101
+  to entry        0.141       0.183
+  to opened       0.178       0.204
+  to searched     19.414      19.644
+  to printed      0.003       0.004
+  to the end      0.148       0.156
+cpu               7.039       7.307
+kibibytes         median      largest
+peak resident     30060       30060
+VmHWM             30144       30148
+RssAnon           28          32
+RssFile           30116       30116
+
+### bench-scan p, warm
+$ build/bench-run 101 2 - build/bench-scan build/bench/s10000.idx build/bench/q10000.bin p
+command: build/bench-scan build/bench/s10000.idx build/bench/q10000.bin p
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              4.429       4.554
+  to entry        0.107       0.119
+  to opened       0.384       0.415
+  to searched     3.792       3.892
+  to printed      0.002       0.003
+  to the end      0.140       0.152
+cpu               4.392       4.516
+kibibytes         median      largest
+peak resident     30252       30252
+VmHWM             30336       30340
+RssAnon           28          32
+RssFile           30308       30308
+
+### bench-scan p, cold
+$ build/bench-run 31 2 build/bench/s10000.idx build/bench-scan build/bench/s10000.idx build/bench/q10000.bin p
+command: build/bench-scan build/bench/s10000.idx build/bench/q10000.bin p
+rounds: 31, processor: 2, file cache: before each round the 30990336 bytes of 1 files at build/bench/s10000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              22.388      26.715
+  to entry        0.086       0.153
+  to opened       18.544      23.131
+  to searched     3.486       3.603
+  to printed      0.002       0.003
+  to the end      0.113       0.152
+cpu               6.388       6.768
+kibibytes         median      largest
+peak resident     30252       30252
+VmHWM             30336       30340
+RssAnon           28          32
+RssFile           30308       30308
+
+### bench-scan r, warm
+$ build/bench-run 101 2 - build/bench-scan build/bench/s10000.idx build/bench/q10000.bin r
+command: build/bench-scan build/bench/s10000.idx build/bench/q10000.bin r
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              5.000       5.211
+  to entry        0.085       0.092
+  to opened       0.011       0.012
+  to searched     4.847       5.056
+  to printed      0.002       0.002
+  to the end      0.055       0.058
+cpu               4.974       5.178
+kibibytes         median      largest
+peak resident     800         800
+VmHWM             844         848
+RssAnon           800         804
+RssFile           44          44
+
+### bench-scan r, cold
+$ build/bench-run 31 2 build/bench/s10000.idx build/bench-scan build/bench/s10000.idx build/bench/q10000.bin r
+command: build/bench-scan build/bench/s10000.idx build/bench/q10000.bin r
+rounds: 31, processor: 2, file cache: before each round the 30990336 bytes of 1 files at build/bench/s10000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              20.316      20.470
+  to entry        0.105       0.138
+  to opened       0.107       0.110
+  to searched     20.040      20.183
+  to printed      0.002       0.002
+  to the end      0.065       0.091
+cpu               7.854       8.270
+kibibytes         median      largest
+peak resident     800         800
+VmHWM             844         848
+RssAnon           800         804
+RssFile           44          44
+
+## 10000 records, the filter -p src/f12
+aildb and LanceDB: 10 and 10 results, the same records in the same order; largest difference of a score: 5.1e-07
+
+### aildb, warm
+$ build/bench-run 101 2 - build/aildb search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin -p src/f12
+command: build/aildb search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin -p src/f12
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              0.555       0.603
+cpu               0.537       0.584
+kibibytes         median      largest
+peak resident     2516        2516
+
+### aildb, cold
+$ build/bench-run 31 2 build/bench/s10000.idx build/aildb search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin -p src/f12
+command: build/aildb search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin -p src/f12
+rounds: 31, processor: 2, file cache: before each round the 30990336 bytes of 1 files at build/bench/s10000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              2.670       2.712
+cpu               0.767       0.834
+kibibytes         median      largest
+peak resident     2260        2388
+
+### LanceDB on one processor, warm
+$ build/bench-run 31 2 - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10 src/f12 -
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10 src/f12 -
+rounds: 31, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              629.142     637.922
+  to entry        8.053       8.130
+  to imported     519.233     524.058
+  to opened       1.543       1.605
+  to searched     29.448      30.533
+  to printed      0.116       0.120
+  to the end      69.851      81.378
+cpu               627.907     636.506
+kibibytes         median      largest
+peak resident     210588      210724
+VmHWM             210588      210724
+RssAnon           76608       76736
+RssFile           99520       99632
+
+### LanceDB on one processor, cold
+$ build/bench-run 15 2 build/bench/l10000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10 src/f12 -
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10 src/f12 -
+rounds: 15, processor: 2, file cache: before each round the 30771691 bytes of 4 files at build/bench/l10000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              650.330     657.085
+  to entry        8.171       8.334
+  to imported     518.751     525.416
+  to opened       12.855      13.007
+  to searched     41.359      47.778
+  to printed      0.114       0.117
+  to the end      68.982      77.668
+cpu               630.952     637.487
+kibibytes         median      largest
+peak resident     210564      210648
+VmHWM             210564      210648
+RssAnon           76620       76640
+RssFile           99508       99568
+
+### LanceDB on every processor, warm
+$ build/bench-run 31 - - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10 src/f12 -
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10 src/f12 -
+rounds: 31, processor: -, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              668.005     689.470
+  to entry        12.494      13.351
+  to imported     543.925     565.841
+  to opened       4.226       5.509
+  to searched     32.498      35.681
+  to printed      0.116       0.147
+  to the end      72.447      85.029
+cpu               2590.882    2602.408
+kibibytes         median      largest
+peak resident     227628      228552
+VmHWM             227628      228552
+RssAnon           103048      103572
+RssFile           100376      100428
+
+## 10000 records, the filter  -l markdown
+aildb and LanceDB: 10 and 10 results, the same records in the same order; largest difference of a score: 5.2e-07
+
+### aildb, warm
+$ build/bench-run 101 2 - build/aildb search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin -l markdown
+command: build/aildb search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin -l markdown
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              2.049       2.116
+cpu               2.032       2.075
+kibibytes         median      largest
+peak resident     28892       28952
+
+### aildb, cold
+$ build/bench-run 31 2 build/bench/s10000.idx build/aildb search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin -l markdown
+command: build/aildb search build/bench/s10000.idx -k 10 -q build/bench/q10000.bin -l markdown
+rounds: 31, processor: 2, file cache: before each round the 30990336 bytes of 1 files at build/bench/s10000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              23.563      24.167
+cpu               9.011       9.402
+kibibytes         median      largest
+peak resident     28364       28480
+
+### LanceDB on one processor, warm
+$ build/bench-run 31 2 - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10 - markdown
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10 - markdown
+rounds: 31, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              632.626     638.839
+  to entry        8.043       8.366
+  to imported     518.400     523.617
+  to opened       1.559       1.617
+  to searched     32.956      34.240
+  to printed      0.121       0.156
+  to the end      70.424      78.136
+cpu               631.240     637.610
+kibibytes         median      largest
+peak resident     210196      210388
+VmHWM             210196      210388
+RssAnon           88648       88656
+RssFile           99200       99308
+
+### LanceDB on one processor, cold
+$ build/bench-run 15 2 build/bench/l10000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10 - markdown
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10 - markdown
+rounds: 15, processor: 2, file cache: before each round the 30771691 bytes of 4 files at build/bench/l10000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              654.904     674.291
+  to entry        8.185       8.682
+  to imported     518.454     529.802
+  to opened       12.849      13.099
+  to searched     44.457      46.861
+  to printed      0.117       0.131
+  to the end      69.445      78.551
+cpu               634.952     654.750
+kibibytes         median      largest
+peak resident     210292      210380
+VmHWM             210292      210380
+RssAnon           88664       88728
+RssFile           99180       99256
+
+### LanceDB on every processor, warm
+$ build/bench-run 31 - - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10 - markdown
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10 - markdown
+rounds: 31, processor: -, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              667.674     681.480
+  to entry        12.406      13.298
+  to imported     543.097     554.599
+  to opened       4.214       5.592
+  to searched     34.699      38.653
+  to printed      0.115       0.125
+  to the end      72.260      75.150
+cpu               2593.396    2605.149
+kibibytes         median      largest
+peak resident     228152      229092
+VmHWM             228152      229092
+RssAnon           106644      107308
+RssFile           99984       100060
+
+## 10000 records, a process that stays, 21 searches
+bench-stay and aildb search: the same results
+
+### aildb, one process, warm
+$ taskset -c 2 build/bench-stay build/bench/s10000.idx build/bench/q10000.bin 10 21
+@ entry 49509824675939
+@ opened 49509824929038
+@ first 49509829827230
+@ last 49509899158935
+searches after the first: 20
+milliseconds      median      95th percentile
+a search          3.439       3.620
+
+### aildb, rounds of such a process, warm
+$ build/bench-run 7 2 - build/bench-stay build/bench/s10000.idx build/bench/q10000.bin 10 21
+command: build/bench-stay build/bench/s10000.idx build/bench/q10000.bin 10 21
+rounds: 7, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              86.027      87.804
+  to entry        0.163       0.170
+  to opened       0.252       0.260
+  to first        4.973       5.490
+  to last         79.620      81.586
+  to the end      0.907       0.929
+cpu               85.981      87.742
+kibibytes         median      largest
+peak resident     30332       30332
+
+### aildb, rounds of such a process, cold
+$ build/bench-run 7 2 build/bench/s10000.idx build/bench-stay build/bench/s10000.idx build/bench/q10000.bin 10 21
+command: build/bench-stay build/bench/s10000.idx build/bench/q10000.bin 10 21
+rounds: 7, processor: 2, file cache: before each round the 30990336 bytes of 1 files at build/bench/s10000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              84.582      85.140
+  to entry        0.185       0.297
+  to opened       0.756       0.966
+  to first        16.705      16.792
+  to last         66.794      67.100
+  to the end      0.174       0.193
+cpu               73.140      73.947
+kibibytes         median      largest
+peak resident     30276       30276
+
+### LanceDB on one processor, one process, warm
+$ env LANCE_STAY=21 taskset -c 2 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+@ entry 49511285342534
+@ imported 49511808620756
+@ opened 49511810239786
+@ first 49511840967557
+@ last 49512084223291
+= VmHWM 266616
+= RssAnon 169360
+= RssFile 97256
+searches after the first: 20
+milliseconds      median      95th percentile
+a search          11.095       17.959
+
+### LanceDB on one processor, rounds of such a process, warm
+$ env LANCE_STAY=21 build/bench-run 7 2 - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+rounds: 7, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              868.410     882.601
+  to entry        7.999       8.063
+  to imported     519.020     523.238
+  to opened       1.567       1.591
+  to first        29.211      29.309
+  to last         238.732     251.586
+  to the end      73.654      76.094
+cpu               867.150     879.380
+kibibytes         median      largest
+peak resident     267400      327360
+VmHWM             267044      327156
+RssAnon           169844      229884
+RssFile           97204       97272
+
+### LanceDB on one processor, rounds of such a process, cold
+$ env LANCE_STAY=21 build/bench-run 7 2 build/bench/l10000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+rounds: 7, processor: 2, file cache: before each round the 30771691 bytes of 4 files at build/bench/l10000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              906.726     970.199
+  to entry        8.287       8.653
+  to imported     522.623     532.018
+  to opened       12.853      13.063
+  to first        41.799      43.564
+  to last         248.941     285.456
+  to the end      73.363      93.547
+cpu               886.527     953.726
+kibibytes         median      largest
+peak resident     282416      297716
+VmHWM             282244      297284
+RssAnon           184988      200024
+RssFile           97256       97260
+
+### LanceDB on every processor, one process, warm
+$ env LANCE_STAY=21 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+@ entry 49526604924303
+@ imported 49527167488225
+@ opened 49527172175177
+@ first 49527205431053
+@ last 49527609112168
+= VmHWM 669268
+= RssAnon 572188
+= RssFile 97080
+searches after the first: 20
+milliseconds      median      95th percentile
+a search          18.718       26.300
+
+### LanceDB on every processor, rounds of such a process, warm
+$ env LANCE_STAY=21 build/bench-run 7 - - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+rounds: 7, processor: -, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              1096.124    1105.302
+  to entry        10.145      12.721
+  to imported     544.679     547.006
+  to opened       3.723       4.695
+  to first        32.746      36.136
+  to last         404.328     417.763
+  to the end      94.126      103.614
+cpu               3337.572    3341.597
+kibibytes         median      largest
+peak resident     675840      730160
+VmHWM             677940      731856
+RssAnon           580848      634732
+RssFile           97096       97188
+
+### LanceDB on every processor, rounds of such a process, cold
+$ env LANCE_STAY=21 build/bench-run 7 - build/bench/l10000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l10000 build/bench/q10000.bin 10
+rounds: 7, processor: -, file cache: before each round the 30771691 bytes of 4 files at build/bench/l10000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              1133.965    1149.782
+  to entry        9.864       13.108
+  to imported     545.741     549.501
+  to opened       15.625      16.233
+  to first        48.131      50.581
+  to last         414.385     429.740
+  to the end      97.600      109.389
+cpu               3344.088    3377.155
+kibibytes         median      largest
+peak resident     703200      749156
+VmHWM             704756      750940
+RssAnon           607660      653864
+RssFile           97080       97148
+
+## 100000 records of 768 dimensions
+{"records":100000,"dimension":768,"model":"random","source_revision":null}
+100000 rows of 768 dimensions, lancedb 0.41.0
+the snapshot: 309903360 bytes
+the table of LanceDB: 307723155 bytes in 4 files
+aildb and LanceDB: 10 and 10 results, the same records in the same order; largest difference of a score: 4.9e-07
+the three ways of bench-scan: the same results
+
+### aildb, warm
+$ build/bench-run 101 2 - build/aildb search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin
+command: build/aildb search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              38.512      39.928
+cpu               38.484      39.895
+kibibytes         median      largest
+peak resident     302868      302868
+
+### aildb with the times of its parts, warm
+$ build/bench-run 101 2 - build/aildb-times search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin
+command: build/aildb-times search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              38.522      40.140
+  to entry        0.108       0.121
+  to opened       2.060       2.130
+  to searched     35.588      36.962
+  to printed      0.013       0.015
+  to the end      0.754       0.954
+cpu               38.480      40.094
+kibibytes         median      largest
+peak resident     302872      302872
+VmHWM             302968      302972
+RssAnon           48          52
+RssFile           302920      302920
+
+### aildb, cold
+$ build/bench-run 31 2 build/bench/s100000.idx build/aildb search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin
+command: build/aildb search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin
+rounds: 31, processor: 2, file cache: before each round the 309903360 bytes of 1 files at build/bench/s100000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              183.248     187.803
+cpu               65.540      68.333
+kibibytes         median      largest
+peak resident     302916      302916
+
+### aildb with the times of its parts, cold
+$ build/bench-run 31 2 build/bench/s100000.idx build/aildb-times search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin
+command: build/aildb-times search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin
+rounds: 31, processor: 2, file cache: before each round the 309903360 bytes of 1 files at build/bench/s100000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              184.677     188.127
+  to entry        0.166       0.178
+  to opened       2.765       2.825
+  to searched     180.823     184.225
+  to printed      0.018       0.021
+  to the end      0.954       1.080
+cpu               65.444      66.890
+kibibytes         median      largest
+peak resident     302920      302920
+VmHWM             302968      302972
+RssAnon           48          52
+RssFile           302920      302920
+
+### LanceDB on one processor, warm
+$ build/bench-run 31 2 - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+rounds: 31, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              951.234     964.879
+  to entry        8.401       8.746
+  to imported     528.663     535.706
+  to opened       1.745       1.818
+  to searched     331.436     342.743
+  to printed      0.126       0.137
+  to the end      79.388      85.702
+cpu               949.808     962.998
+kibibytes         median      largest
+peak resident     616928      617136
+VmHWM             616928      617136
+RssAnon           76800       77016
+RssFile           97156       97268
+
+### LanceDB on one processor, cold
+$ build/bench-run 15 2 build/bench/l100000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+rounds: 15, processor: 2, file cache: before each round the 307723155 bytes of 4 files at build/bench/l100000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              977.493     989.194
+  to entry        8.372       9.168
+  to imported     520.680     528.858
+  to opened       12.814      13.030
+  to searched     364.626     368.348
+  to printed      0.112       0.130
+  to the end      70.054      86.808
+cpu               950.314     962.415
+kibibytes         median      largest
+peak resident     617020      617108
+VmHWM             617020      617108
+RssAnon           76760       76872
+RssFile           97208       97300
+
+### LanceDB on every processor, warm
+$ build/bench-run 31 - - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+rounds: 31, processor: -, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              871.721     894.560
+  to entry        9.889       13.053
+  to imported     544.674     562.998
+  to opened       4.326       5.455
+  to searched     232.123     239.671
+  to printed      0.119       0.132
+  to the end      79.452      82.573
+cpu               3317.490    3347.317
+kibibytes         median      largest
+peak resident     634056      655876
+VmHWM             634056      655876
+RssAnon           241256      262952
+RssFile           97072       97188
+
+### LanceDB on every processor, cold
+$ build/bench-run 15 - build/bench/l100000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+rounds: 15, processor: -, file cache: before each round the 307723155 bytes of 4 files at build/bench/l100000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              1005.155    1043.049
+  to entry        9.457       12.801
+  to imported     547.590     562.330
+  to opened       15.888      17.822
+  to searched     344.603     378.150
+  to printed      0.119       0.175
+  to the end      85.871      95.207
+cpu               3347.552    3483.427
+kibibytes         median      largest
+peak resident     637124      652460
+VmHWM             637124      652460
+RssAnon           244352      259676
+RssFile           97092       97176
+
+### bench-scan m, warm
+$ build/bench-run 101 2 - build/bench-scan build/bench/s100000.idx build/bench/q100000.bin m
+command: build/bench-scan build/bench/s100000.idx build/bench/q100000.bin m
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              37.326      38.561
+  to entry        0.093       0.117
+  to opened       0.016       0.018
+  to searched     36.397      37.526
+  to printed      0.002       0.003
+  to the end      0.794       0.956
+cpu               37.289      38.529
+kibibytes         median      largest
+peak resident     300188      300188
+VmHWM             300216      300220
+RssAnon           28          32
+RssFile           300188      300188
+
+### bench-scan m, cold
+$ build/bench-run 31 2 build/bench/s100000.idx build/bench-scan build/bench/s100000.idx build/bench/q100000.bin m
+command: build/bench-scan build/bench/s100000.idx build/bench/q100000.bin m
+rounds: 31, processor: 2, file cache: before each round the 309903360 bytes of 1 files at build/bench/s100000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              182.111     185.629
+  to entry        0.152       0.160
+  to opened       0.177       0.187
+  to searched     180.828     184.387
+  to printed      0.003       0.003
+  to the end      0.936       1.048
+cpu               62.829      65.033
+kibibytes         median      largest
+peak resident     300076      300076
+VmHWM             300152      300156
+RssAnon           28          32
+RssFile           300124      300124
+
+### bench-scan p, warm
+$ build/bench-run 101 2 - build/bench-scan build/bench/s100000.idx build/bench/q100000.bin p
+command: build/bench-scan build/bench/s100000.idx build/bench/q100000.bin p
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              37.886      39.209
+  to entry        0.097       0.129
+  to opened       3.325       3.532
+  to searched     33.680      34.650
+  to printed      0.002       0.003
+  to the end      0.764       0.999
+cpu               37.856      39.170
+kibibytes         median      largest
+peak resident     302684      302684
+VmHWM             302712      302716
+RssAnon           28          32
+RssFile           302684      302684
+
+### bench-scan p, cold
+$ build/bench-run 31 2 build/bench/s100000.idx build/bench-scan build/bench/s100000.idx build/bench/q100000.bin p
+command: build/bench-scan build/bench/s100000.idx build/bench/q100000.bin p
+rounds: 31, processor: 2, file cache: before each round the 309903360 bytes of 1 files at build/bench/s100000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              217.577     258.022
+  to entry        0.143       0.211
+  to opened       182.913     223.191
+  to searched     33.620      35.352
+  to printed      0.003       0.004
+  to the end      0.890       1.042
+cpu               61.867      63.587
+kibibytes         median      largest
+peak resident     302636      302636
+VmHWM             302712      302716
+RssAnon           28          32
+RssFile           302684      302684
+
+### bench-scan r, warm
+$ build/bench-run 101 2 - build/bench-scan build/bench/s100000.idx build/bench/q100000.bin r
+command: build/bench-scan build/bench/s100000.idx build/bench/q100000.bin r
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              53.588      54.986
+  to entry        0.098       0.117
+  to opened       0.012       0.014
+  to searched     53.411      54.798
+  to printed      0.002       0.003
+  to the end      0.064       0.081
+cpu               53.560      54.955
+kibibytes         median      largest
+peak resident     800         800
+VmHWM             844         848
+RssAnon           800         804
+RssFile           44          44
+
+### bench-scan r, cold
+$ build/bench-run 31 2 build/bench/s100000.idx build/bench-scan build/bench/s100000.idx build/bench/q100000.bin r
+command: build/bench-scan build/bench/s100000.idx build/bench/q100000.bin r
+rounds: 31, processor: 2, file cache: before each round the 309903360 bytes of 1 files at build/bench/s100000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              180.326     185.867
+  to entry        0.148       0.173
+  to opened       0.115       0.119
+  to searched     179.959     185.523
+  to printed      0.003       0.004
+  to the end      0.100       0.115
+cpu               79.020      80.624
+kibibytes         median      largest
+peak resident     800         800
+VmHWM             844         848
+RssAnon           800         804
+RssFile           44          44
+
+## 100000 records, the filter -p src/f12
+aildb and LanceDB: 10 and 10 results, the same records in the same order; largest difference of a score: 4.3e-07
+
+### aildb, warm
+$ build/bench-run 101 2 - build/aildb search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin -p src/f12
+command: build/aildb search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin -p src/f12
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              4.409       4.637
+cpu               4.387       4.615
+kibibytes         median      largest
+peak resident     19988       19988
+
+### aildb, cold
+$ build/bench-run 31 2 build/bench/s100000.idx build/aildb search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin -p src/f12
+command: build/aildb search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin -p src/f12
+rounds: 31, processor: 2, file cache: before each round the 309903360 bytes of 1 files at build/bench/s100000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              14.007      14.962
+cpu               5.870       6.630
+kibibytes         median      largest
+peak resident     19732       19732
+
+### LanceDB on one processor, warm
+$ build/bench-run 31 2 - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10 src/f12 -
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10 src/f12 -
+rounds: 31, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              911.986     956.076
+  to entry        8.022       8.642
+  to imported     520.781     527.684
+  to opened       1.541       1.740
+  to searched     307.736     342.793
+  to printed      0.116       0.133
+  to the end      72.504      81.681
+cpu               910.570     954.697
+kibibytes         median      largest
+peak resident     619868      620068
+VmHWM             619868      620068
+RssAnon           90672       90792
+RssFile           99540       99620
+
+### LanceDB on one processor, cold
+$ build/bench-run 15 2 build/bench/l100000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10 src/f12 -
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10 src/f12 -
+rounds: 15, processor: 2, file cache: before each round the 307723155 bytes of 4 files at build/bench/l100000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              983.509     1028.648
+  to entry        8.202       8.918
+  to imported     521.560     524.480
+  to opened       12.956      13.105
+  to searched     371.396     411.851
+  to printed      0.114       0.135
+  to the end      70.348      77.211
+cpu               956.712     999.942
+kibibytes         median      largest
+peak resident     619828      619940
+VmHWM             619828      619940
+RssAnon           90684       90728
+RssFile           99472       99592
+
+### LanceDB on every processor, warm
+$ build/bench-run 31 - - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10 src/f12 -
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10 src/f12 -
+rounds: 31, processor: -, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              866.053     891.522
+  to entry        11.226      12.929
+  to imported     546.004     569.402
+  to opened       4.388       5.494
+  to searched     227.071     234.798
+  to printed      0.118       0.136
+  to the end      75.876      83.178
+cpu               3150.521    3178.839
+kibibytes         median      largest
+peak resident     619812      620108
+VmHWM             619812      620108
+RssAnon           173144      186324
+RssFile           100396      100492
+
+## 100000 records, the filter  -l markdown
+aildb and LanceDB: 10 and 10 results, the same records in the same order; largest difference of a score: 4.8e-07
+
+### aildb, warm
+$ build/bench-run 101 2 - build/aildb search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin -l markdown
+command: build/aildb search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin -l markdown
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              25.240      28.762
+cpu               25.189      28.684
+kibibytes         median      largest
+peak resident     287136      287136
+
+### aildb, cold
+$ build/bench-run 31 2 build/bench/s100000.idx build/aildb search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin -l markdown
+command: build/aildb search build/bench/s100000.idx -k 10 -q build/bench/q100000.bin -l markdown
+rounds: 31, processor: 2, file cache: before each round the 309903360 bytes of 1 files at build/bench/s100000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              237.073     247.366
+cpu               95.623      99.129
+kibibytes         median      largest
+peak resident     282052      282052
+
+### LanceDB on one processor, warm
+$ build/bench-run 31 2 - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10 - markdown
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10 - markdown
+rounds: 31, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              940.251     989.069
+  to entry        8.102       8.586
+  to imported     520.331     531.360
+  to opened       1.553       1.735
+  to searched     334.032     370.060
+  to printed      0.118       0.130
+  to the end      73.819      82.641
+cpu               938.698     987.679
+kibibytes         median      largest
+peak resident     619500      619744
+VmHWM             619500      619744
+RssAnon           124544      126848
+RssFile           99516       99596
+
+### LanceDB on one processor, cold
+$ build/bench-run 15 2 build/bench/l100000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10 - markdown
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10 - markdown
+rounds: 15, processor: 2, file cache: before each round the 307723155 bytes of 4 files at build/bench/l100000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              1011.117    1058.073
+  to entry        8.326       9.046
+  to imported     519.525     531.457
+  to opened       13.046      13.262
+  to searched     392.996     438.379
+  to printed      0.113       0.130
+  to the end      74.116      87.510
+cpu               987.686     1031.352
+kibibytes         median      largest
+peak resident     619548      619784
+VmHWM             619548      619784
+RssAnon           126064      128364
+RssFile           99448       99564
+
+### LanceDB on every processor, warm
+$ build/bench-run 31 - - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10 - markdown
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10 - markdown
+rounds: 31, processor: -, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              909.264     938.531
+  to entry        9.523       13.158
+  to imported     547.598     576.002
+  to opened       4.218       5.331
+  to searched     267.808     275.058
+  to printed      0.119       0.183
+  to the end      79.575      84.295
+cpu               3182.452    3223.793
+kibibytes         median      largest
+peak resident     619484      640800
+VmHWM             619484      640800
+RssAnon           286800      306124
+RssFile           100068      100156
+
+## 100000 records, a process that stays, 21 searches
+bench-stay and aildb search: the same results
+
+### aildb, one process, warm
+$ taskset -c 2 build/bench-stay build/bench/s100000.idx build/bench/q100000.bin 10 21
+@ entry 49856487954576
+@ opened 49856490195028
+@ first 49856547762315
+@ last 49857296367347
+searches after the first: 20
+milliseconds      median      95th percentile
+a search          35.985       43.287
+
+### aildb, rounds of such a process, warm
+$ build/bench-run 7 2 - build/bench-stay build/bench/s100000.idx build/bench/q100000.bin 10 21
+command: build/bench-stay build/bench/s100000.idx build/bench/q100000.bin 10 21
+rounds: 7, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              770.397     773.849
+  to entry        0.163       0.180
+  to opened       2.095       2.204
+  to first        46.034      46.600
+  to last         712.749     716.469
+  to the end      8.988       9.435
+cpu               770.283     773.548
+kibibytes         median      largest
+peak resident     302596      302596
+
+### aildb, rounds of such a process, cold
+$ build/bench-run 7 2 build/bench/s100000.idx build/bench-stay build/bench/s100000.idx build/bench/q100000.bin 10 21
+command: build/bench-stay build/bench/s100000.idx build/bench/q100000.bin 10 21
+rounds: 7, processor: 2, file cache: before each round the 309903360 bytes of 1 files at build/bench/s100000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              854.525     930.284
+  to entry        0.194       0.295
+  to opened       2.932       2.992
+  to first        174.034     176.697
+  to last         676.206     749.166
+  to the end      1.028       1.227
+cpu               743.002     823.421
+kibibytes         median      largest
+peak resident     302660      302660
+
+### LanceDB on one processor, one process, warm
+$ env LANCE_STAY=21 taskset -c 2 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+@ entry 49870393504574
+@ imported 49870915523944
+@ opened 49870917043383
+@ first 49871238569411
+@ last 49875955720200
+= VmHWM 911672
+= RssAnon 332748
+= RssFile 97268
+searches after the first: 20
+milliseconds      median      95th percentile
+a search          231.797       246.598
+
+### LanceDB on one processor, rounds of such a process, warm
+$ env LANCE_STAY=21 build/bench-run 7 2 - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+rounds: 7, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              5424.612    5738.475
+  to entry        8.061       8.106
+  to imported     518.369     526.121
+  to opened       1.552       1.592
+  to first        301.063     302.934
+  to last         4496.320    4825.478
+  to the end      92.976      106.437
+cpu               5422.185    5736.245
+kibibytes         median      largest
+peak resident     959112      1085296
+VmHWM             959112      1085296
+RssAnon           427424      538040
+RssFile           97240       97324
+
+### LanceDB on one processor, rounds of such a process, cold
+$ env LANCE_STAY=21 build/bench-run 7 2 build/bench/l100000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+rounds: 7, processor: 2, file cache: before each round the 307723155 bytes of 4 files at build/bench/l100000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              5541.414    6035.952
+  to entry        8.413       8.857
+  to imported     521.197     529.376
+  to opened       13.005      13.128
+  to first        366.153     369.695
+  to last         4541.687    5009.638
+  to the end      95.258      109.582
+cpu               5511.608    6006.899
+kibibytes         median      largest
+peak resident     1053776     1085576
+VmHWM             1053776     1085576
+RssAnon           490780      553876
+RssFile           97232       97284
+
+### LanceDB on every processor, one process, warm
+$ env LANCE_STAY=21 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+@ entry 49965446228903
+@ imported 49965987252759
+@ opened 49965991113948
+@ first 49966223439613
+@ last 49970436729991
+= VmHWM 1447900
+= RssAnon 921556
+= RssFile 97104
+searches after the first: 20
+milliseconds      median      95th percentile
+a search          210.519       216.584
+
+### LanceDB on every processor, rounds of such a process, warm
+$ env LANCE_STAY=21 build/bench-run 7 - - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+rounds: 7, processor: -, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              5121.866    5136.950
+  to entry        9.059       12.075
+  to imported     546.583     569.544
+  to opened       4.272       4.713
+  to first        228.481     231.442
+  to last         4212.440    4249.895
+  to the end      104.911     110.880
+cpu               17544.907   17822.316
+kibibytes         median      largest
+peak resident     1478720     1518616
+VmHWM             1478720     1518616
+RssAnon           955732      989664
+RssFile           97108       97136
+
+### LanceDB on every processor, rounds of such a process, cold
+$ env LANCE_STAY=21 build/bench-run 7 - build/bench/l100000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l100000 build/bench/q100000.bin 10
+rounds: 7, processor: -, file cache: before each round the 307723155 bytes of 4 files at build/bench/l100000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              5211.348    5792.851
+  to entry        9.054       12.475
+  to imported     546.261     551.514
+  to opened       16.072      16.966
+  to first        338.821     346.876
+  to last         4200.217    4756.710
+  to the end      101.920     115.445
+cpu               17527.178   20535.072
+kibibytes         median      largest
+peak resident     1419412     1469964
+VmHWM             1419412     1469964
+RssAnon           893444      914880
+RssFile           97088       97096
+
+## 1000000 records of 768 dimensions
+{"records":1000000,"dimension":768,"model":"random","source_revision":null}
+1000000 rows of 768 dimensions, lancedb 0.41.0
+the snapshot: 3099021312 bytes
+the table of LanceDB: 3077599570 bytes in 4 files
+aildb and LanceDB: 10 and 10 results, the same records in the same order; largest difference of a score: 5.0e-07
+the three ways of bench-scan: the same results
+
+### aildb, warm
+$ build/bench-run 101 2 - build/aildb search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin
+command: build/aildb search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              386.713     393.433
+cpu               386.604     393.358
+kibibytes         median      largest
+peak resident     3026644     3026644
+
+### aildb with the times of its parts, warm
+$ build/bench-run 101 2 - build/aildb-times search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin
+command: build/aildb-times search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              386.353     392.186
+  to entry        0.191       0.207
+  to opened       20.720      21.148
+  to searched     357.475     363.106
+  to printed      0.020       0.022
+  to the end      7.932       8.214
+cpu               386.231     392.066
+kibibytes         median      largest
+peak resident     3026648     3026648
+VmHWM             3026716     3026720
+RssAnon           48          52
+RssFile           3026668     3026668
+
+### aildb, cold
+$ build/bench-run 31 2 build/bench/s1000000.idx build/aildb search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin
+command: build/aildb search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin
+rounds: 31, processor: 2, file cache: before each round the 3099021312 bytes of 1 files at build/bench/s1000000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              2218.820    2228.187
+cpu               665.926     669.226
+kibibytes         median      largest
+peak resident     3026580     3026644
+
+### aildb with the times of its parts, cold
+$ build/bench-run 31 2 build/bench/s1000000.idx build/aildb-times search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin
+command: build/aildb-times search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin
+rounds: 31, processor: 2, file cache: before each round the 3099021312 bytes of 1 files at build/bench/s1000000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              2219.076    2234.349
+  to entry        0.189       0.208
+  to opened       24.202      25.716
+  to searched     2186.193    2202.713
+  to printed      0.021       0.025
+  to the end      7.031       7.281
+cpu               665.208     668.160
+kibibytes         median      largest
+peak resident     3026584     3026648
+VmHWM             3026716     3026720
+RssAnon           48          52
+RssFile           3026668     3026668
+
+### LanceDB on one processor, warm
+$ build/bench-run 31 2 - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+rounds: 31, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              3376.812    3699.151
+  to entry        8.069       8.494
+  to imported     519.049     531.334
+  to opened       1.547       1.765
+  to searched     2779.356    3079.115
+  to printed      0.117       0.144
+  to the end      70.562      81.744
+cpu               3374.709    3697.299
+kibibytes         median      largest
+peak resident     4667996     4668224
+VmHWM             4667996     4668224
+RssAnon           76948       77100
+RssFile           97172       97268
+
+### LanceDB on one processor, cold
+$ build/bench-run 15 2 build/bench/l1000000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+rounds: 15, processor: 2, file cache: before each round the 3077599570 bytes of 4 files at build/bench/l1000000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              3741.593    3760.592
+  to entry        8.379       8.637
+  to imported     520.679     531.752
+  to opened       12.865      12.977
+  to searched     3129.130    3149.744
+  to printed      0.115       0.142
+  to the end      68.467      81.312
+cpu               3708.339    3729.046
+kibibytes         median      largest
+peak resident     4668056     4668188
+VmHWM             4668056     4668188
+RssAnon           77008       77076
+RssFile           97216       97300
+
+### LanceDB on every processor, warm
+$ build/bench-run 31 - - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+rounds: 31, processor: -, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              2650.549    2683.837
+  to entry        8.987       13.108
+  to imported     545.456     571.360
+  to opened       4.070       5.490
+  to searched     2009.946    2026.281
+  to printed      0.116       0.144
+  to the end      83.142      86.049
+cpu               9905.216    10090.681
+kibibytes         median      largest
+peak resident     4666996     4667528
+VmHWM             4666996     4667528
+RssAnon           364944      389412
+RssFile           97076       97160
+
+### LanceDB on every processor, cold
+$ build/bench-run 15 - build/bench/l1000000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+rounds: 15, processor: -, file cache: before each round the 3077599570 bytes of 4 files at build/bench/l1000000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              3708.751    3937.813
+  to entry        9.683       13.257
+  to imported     545.935     558.574
+  to opened       15.936      16.528
+  to searched     3050.005    3270.527
+  to printed      0.120       0.140
+  to the end      85.645      100.852
+cpu               10116.771   11595.000
+kibibytes         median      largest
+peak resident     4666780     4667676
+VmHWM             4666780     4667676
+RssAnon           364768      377092
+RssFile           97072       97144
+
+### bench-scan m, warm
+$ build/bench-run 101 2 - build/bench-scan build/bench/s1000000.idx build/bench/q1000000.bin m
+command: build/bench-scan build/bench/s1000000.idx build/bench/q1000000.bin m
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              412.813     417.045
+  to entry        0.181       0.205
+  to opened       0.023       0.027
+  to searched     404.816     408.859
+  to printed      0.003       0.004
+  to the end      7.742       8.037
+cpu               412.685     416.892
+kibibytes         median      largest
+peak resident     3000044     3000044
+VmHWM             3000156     3000160
+RssAnon           28          32
+RssFile           3000128     3000128
+
+### bench-scan m, cold
+$ build/bench-run 31 2 build/bench/s1000000.idx build/bench-scan build/bench/s1000000.idx build/bench/q1000000.bin m
+command: build/bench-scan build/bench/s1000000.idx build/bench/q1000000.bin m
+rounds: 31, processor: 2, file cache: before each round the 3099021312 bytes of 1 files at build/bench/s1000000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              2193.076    2204.230
+  to entry        0.175       0.192
+  to opened       0.317       0.347
+  to searched     2184.981    2196.328
+  to printed      0.003       0.004
+  to the end      7.420       7.760
+cpu               641.834     646.170
+kibibytes         median      largest
+peak resident     3000108     3000108
+VmHWM             3000156     3000160
+RssAnon           28          32
+RssFile           3000128     3000128
+
+### bench-scan p, warm
+$ build/bench-run 101 2 - build/bench-scan build/bench/s1000000.idx build/bench/q1000000.bin p
+command: build/bench-scan build/bench/s1000000.idx build/bench/q1000000.bin p
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              378.951     383.306
+  to entry        0.153       0.174
+  to opened       34.697      35.082
+  to searched     336.770     340.926
+  to printed      0.003       0.003
+  to the end      7.352       7.628
+cpu               378.856     383.149
+kibibytes         median      largest
+peak resident     3026412     3026412
+VmHWM             3026460     3026464
+RssAnon           28          32
+RssFile           3026432     3026432
+
+### bench-scan p, cold
+$ build/bench-run 31 2 build/bench/s1000000.idx build/bench-scan build/bench/s1000000.idx build/bench/q1000000.bin p
+command: build/bench-scan build/bench/s1000000.idx build/bench/q1000000.bin p
+rounds: 31, processor: 2, file cache: before each round the 3099021312 bytes of 1 files at build/bench/s1000000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              2687.901    2729.322
+  to entry        0.190       0.223
+  to opened       2344.164    2381.702
+  to searched     336.200     375.226
+  to printed      0.003       0.004
+  to the end      7.330       8.411
+cpu               625.302     709.647
+kibibytes         median      largest
+peak resident     3026412     3026412
+VmHWM             3026460     3026464
+RssAnon           28          32
+RssFile           3026432     3026432
+
+### bench-scan r, warm
+$ build/bench-run 101 2 - build/bench-scan build/bench/s1000000.idx build/bench/q1000000.bin r
+command: build/bench-scan build/bench/s1000000.idx build/bench/q1000000.bin r
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              523.363     526.817
+  to entry        0.135       0.157
+  to opened       0.014       0.015
+  to searched     523.086     526.514
+  to printed      0.003       0.004
+  to the end      0.101       0.117
+cpu               523.220     526.689
+kibibytes         median      largest
+peak resident     800         800
+VmHWM             844         848
+RssAnon           800         804
+RssFile           44          44
+
+### bench-scan r, cold
+$ build/bench-run 31 2 build/bench/s1000000.idx build/bench-scan build/bench/s1000000.idx build/bench/q1000000.bin r
+command: build/bench-scan build/bench/s1000000.idx build/bench/q1000000.bin r
+rounds: 31, processor: 2, file cache: before each round the 3099021312 bytes of 1 files at build/bench/s1000000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              2328.762    2360.360
+  to entry        0.168       0.187
+  to opened       0.248       0.511
+  to searched     2328.245    2359.445
+  to printed      0.003       0.003
+  to the end      0.120       0.160
+cpu               794.045     795.897
+kibibytes         median      largest
+peak resident     800         800
+VmHWM             844         848
+RssAnon           800         804
+RssFile           44          44
+
+## 1000000 records, the filter -p src/f12
+aildb and LanceDB: 10 and 10 results, the same records in the same order; largest difference of a score: 4.8e-07
+
+### aildb, warm
+$ build/bench-run 101 2 - build/aildb search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin -p src/f12
+command: build/aildb search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin -p src/f12
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              43.570      44.417
+cpu               43.521      44.314
+kibibytes         median      largest
+peak resident     193876      193876
+
+### aildb, cold
+$ build/bench-run 31 2 build/bench/s1000000.idx build/aildb search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin -p src/f12
+command: build/aildb search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin -p src/f12
+rounds: 31, processor: 2, file cache: before each round the 3099021312 bytes of 1 files at build/bench/s1000000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              146.447     150.158
+cpu               60.936      62.362
+kibibytes         median      largest
+peak resident     193620      193620
+
+### LanceDB on one processor, warm
+$ build/bench-run 31 2 - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10 src/f12 -
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10 src/f12 -
+rounds: 31, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              3387.457    3702.782
+  to entry        8.044       8.584
+  to imported     525.201     532.718
+  to opened       1.548       1.778
+  to searched     2784.524    3080.512
+  to printed      0.116       0.126
+  to the end      70.595      83.427
+cpu               3386.323    3701.615
+kibibytes         median      largest
+peak resident     4671492     4671616
+VmHWM             4671492     4671616
+RssAnon           74372       131832
+RssFile           99924       100012
+
+### LanceDB on one processor, cold
+$ build/bench-run 15 2 build/bench/l1000000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10 src/f12 -
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10 src/f12 -
+rounds: 15, processor: 2, file cache: before each round the 3077599570 bytes of 4 files at build/bench/l1000000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              3759.659    4120.532
+  to entry        8.363       9.035
+  to imported     524.010     535.304
+  to opened       12.913      13.335
+  to searched     3147.737    3503.479
+  to printed      0.113       0.142
+  to the end      67.893      79.388
+cpu               3730.348    4095.114
+kibibytes         median      largest
+peak resident     4671536     4671616
+VmHWM             4671536     4671616
+RssAnon           74904       130872
+RssFile           99924       99996
+
+### LanceDB on every processor, warm
+$ build/bench-run 31 - - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10 src/f12 -
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10 src/f12 -
+rounds: 31, processor: -, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              2649.881    2676.183
+  to entry        9.408       13.288
+  to imported     545.173     580.250
+  to opened       4.277       5.513
+  to searched     1999.599    2015.433
+  to printed      0.115       0.123
+  to the end      86.204      91.358
+cpu               8367.111    8455.067
+kibibytes         median      largest
+peak resident     4671252     4671692
+VmHWM             4671252     4671692
+RssAnon           484888      539188
+RssFile           100472      100568
+
+## 1000000 records, the filter  -l markdown
+aildb and LanceDB: 10 and 10 results, the same records in the same order; largest difference of a score: 5.0e-07
+
+### aildb, warm
+$ build/bench-run 101 2 - build/aildb search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin -l markdown
+command: build/aildb search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin -l markdown
+rounds: 101, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              249.186     252.687
+cpu               249.101     252.607
+kibibytes         median      largest
+peak resident     2869188     2869188
+
+### aildb, cold
+$ build/bench-run 31 2 build/bench/s1000000.idx build/aildb search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin -l markdown
+command: build/aildb search build/bench/s1000000.idx -k 10 -q build/bench/q1000000.bin -l markdown
+rounds: 31, processor: 2, file cache: before each round the 3099021312 bytes of 1 files at build/bench/s1000000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              2475.524    2600.112
+cpu               869.074     982.956
+kibibytes         median      largest
+peak resident     2818252     2818252
+
+### LanceDB on one processor, warm
+$ build/bench-run 31 2 - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10 - markdown
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10 - markdown
+rounds: 31, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              3608.702    4046.136
+  to entry        7.962       8.480
+  to imported     524.777     536.382
+  to opened       1.544       1.735
+  to searched     2999.659    3423.383
+  to printed      0.115       0.128
+  to the end      70.008      79.875
+cpu               3606.506    4043.994
+kibibytes         median      largest
+peak resident     4670780     4671008
+VmHWM             4670780     4671008
+RssAnon           100556      129128
+RssFile           99512       99600
+
+### LanceDB on one processor, cold
+$ build/bench-run 15 2 build/bench/l1000000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10 - markdown
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10 - markdown
+rounds: 15, processor: 2, file cache: before each round the 3077599570 bytes of 4 files at build/bench/l1000000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              4155.762    4560.619
+  to entry        8.491       9.088
+  to imported     523.161     542.570
+  to opened       13.009      13.153
+  to searched     3534.224    3949.194
+  to printed      0.115       0.154
+  to the end      70.546      81.855
+cpu               4121.150    4498.907
+kibibytes         median      largest
+peak resident     4670948     4671068
+VmHWM             4670948     4671068
+RssAnon           100648      101244
+RssFile           99532       99640
+
+### LanceDB on every processor, warm
+$ build/bench-run 31 - - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10 - markdown
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10 - markdown
+rounds: 31, processor: -, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              2922.287    2939.770
+  to entry        8.959       13.286
+  to imported     545.117     566.262
+  to opened       4.100       5.696
+  to searched     2258.298    2287.048
+  to printed      0.118       0.127
+  to the end      92.916      96.509
+cpu               8271.082    8410.265
+kibibytes         median      largest
+peak resident     4670548     4670976
+VmHWM             4670548     4670976
+RssAnon           813608      929264
+RssFile           100060      100116
+
+## 1000000 records, a process that stays, 21 searches
+bench-stay and aildb search: the same results
+
+### aildb, one process, warm
+$ taskset -c 2 build/bench-stay build/bench/s1000000.idx build/bench/q1000000.bin 10 21
+@ entry 51644665271500
+@ opened 51644687298355
+@ first 51645145218892
+@ last 51652296989718
+searches after the first: 20
+milliseconds      median      95th percentile
+a search          357.543       359.540
+
+### aildb, rounds of such a process, warm
+$ build/bench-run 7 2 - build/bench-stay build/bench/s1000000.idx build/bench/q1000000.bin 10 21
+command: build/bench-stay build/bench/s1000000.idx build/bench/q1000000.bin 10 21
+rounds: 7, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              7350.839    7469.353
+  to entry        0.208       0.261
+  to opened       21.072      21.412
+  to first        421.362     423.573
+  to last         6865.401    6978.656
+  to the end      47.237      47.718
+cpu               7349.917    7468.455
+kibibytes         median      largest
+peak resident     3026308     3026308
+
+### aildb, rounds of such a process, cold
+$ build/bench-run 7 2 build/bench/s1000000.idx build/bench-stay build/bench/s1000000.idx build/bench/q1000000.bin 10 21
+command: build/bench-stay build/bench/s1000000.idx build/bench/q1000000.bin 10 21
+rounds: 7, processor: 2, file cache: before each round the 3099021312 bytes of 1 files at build/bench/s1000000.idx were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              9000.152    9013.504
+  to entry        0.200       0.304
+  to opened       24.693      25.959
+  to first        2200.801    2207.362
+  to last         6768.647    6772.271
+  to the end      8.205       8.513
+cpu               7436.607    7442.038
+kibibytes         median      largest
+peak resident     3026436     3026436
+
+### LanceDB on one processor, one process, warm
+$ env LANCE_STAY=21 taskset -c 2 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+@ entry 51782505200753
+@ imported 51783025538316
+@ opened 51783027303525
+@ first 51785854291226
+@ last 51841915474321
+= VmHWM 5383556
+= RssAnon 392020
+= RssFile 97156
+searches after the first: 20
+milliseconds      median      95th percentile
+a search          2799.811       2831.534
+
+### LanceDB on one processor, rounds of such a process, warm
+$ env LANCE_STAY=21 build/bench-run 7 2 - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+rounds: 7, processor: 2, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              59629.591   59833.067
+  to entry        8.010       8.209
+  to imported     527.327     530.792
+  to opened       1.577       1.606
+  to first        2806.150    2818.146
+  to last         56192.394   56399.480
+  to the end      83.932      92.284
+cpu               59618.488   59820.229
+kibibytes         median      largest
+peak resident     5399896     5513892
+VmHWM             5399896     5513892
+RssAnon           342720      505656
+RssFile           97188       97232
+
+### LanceDB on one processor, rounds of such a process, cold
+$ env LANCE_STAY=21 build/bench-run 7 2 build/bench/l1000000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+rounds: 7, processor: 2, file cache: before each round the 3077599570 bytes of 4 files at build/bench/l1000000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              59338.459   59499.657
+  to entry        8.417       8.890
+  to imported     529.885     535.742
+  to opened       12.974      13.168
+  to first        3139.512    3148.941
+  to last         55582.086   55732.814
+  to the end      76.623      85.912
+cpu               59296.864   59457.713
+kibibytes         median      largest
+peak resident     5337688     5402916
+VmHWM             5337688     5402916
+RssAnon           179408      294288
+RssFile           97272       97336
+
+### LanceDB on every processor, one process, warm
+$ env LANCE_STAY=21 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+@ entry 52793255868343
+@ imported 52793812045861
+@ opened 52793816609719
+@ first 52795836677338
+@ last 52836293606485
+= VmHWM 6194940
+= RssAnon 879728
+= RssFile 97016
+searches after the first: 20
+milliseconds      median      95th percentile
+a search          2021.822       2036.365
+
+### LanceDB on every processor, rounds of such a process, warm
+$ env LANCE_STAY=21 build/bench-run 7 - - /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+rounds: 7, processor: -, file cache: as two rounds before left it
+milliseconds      median      95th percentile
+wall              43244.551   43348.024
+  to entry        9.605       12.948
+  to imported     548.386     555.309
+  to opened       4.196       4.999
+  to first        2020.734    2025.362
+  to last         40567.576   40669.904
+  to the end      97.513      101.731
+cpu               157802.459  158631.624
+kibibytes         median      largest
+peak resident     6145628     6242844
+VmHWM             6145628     6242844
+RssAnon           834044      892320
+RssFile           97084       97092
+
+### LanceDB on every processor, rounds of such a process, cold
+$ env LANCE_STAY=21 build/bench-run 7 - build/bench/l1000000 /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+command: /home/cristiano/.cache/aildb-bench/venv/bin/python bench/lance_query.py build/bench/l1000000 build/bench/q1000000.bin 10
+rounds: 7, processor: -, file cache: before each round the 3077599570 bytes of 4 files at build/bench/l1000000 were put out of it; pages of them still in memory then, at most: 0
+milliseconds      median      95th percentile
+wall              44424.006   50228.836
+  to entry        10.132      12.108
+  to imported     546.492     565.430
+  to opened       16.395      16.590
+  to first        3061.074    3278.101
+  to last         40632.512   46479.287
+  to the end      100.154     114.096
+cpu               159104.354  188035.520
+kibibytes         median      largest
+peak resident     6139328     6279188
+VmHWM             6139328     6279188
+RssAnon           842800      912232
+RssFile           97056       97232
